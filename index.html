@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة نقطة تعادل ROAS وCPA للإعلانات | Break-Even ROAS Calculator</title>
+<meta name="description" content="أداة مجانية لحساب نقطة تعادل ROAS وأقصى CPA مسموح للإعلانات من سعر البيع والتكلفة والرسوم والشحن. Free break-even ROAS and max CPA calculator for ads.">
+<meta name="keywords" content="حاسبة ROAS, نقطة التعادل, CPA, إعلانات, بائعين, break-even ROAS calculator, max CPA, ads calculator, sellers">
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f6f7f9;color:#1c2430;margin:0;padding:24px;line-height:1.7}
+main{max-width:760px;margin:auto;background:#fff;border:1px solid #e3e7ee;border-radius:16px;padding:28px}
+h1{font-size:1.6rem;margin:0 0 8px} p.lead{color:#4b5565;margin-top:0}
+label{display:block;font-weight:600;margin:14px 0 4px} input,select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #c9d1dd;border-radius:10px;font-size:1rem}
+button{margin-top:20px;width:100%;padding:12px;border:0;border-radius:10px;background:#1463d8;color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
+.result{margin-top:20px;background:#eef5ff;border:1px solid #c9defc;border-radius:12px;padding:16px;white-space:pre-line}
+.error{background:#fff1f1;border-color:#f3c2c2}
+small{color:#667085}
+</style>
+</head>
+<body>
+<main>
+<h1>حاسبة نقطة تعادل ROAS وCPA</h1>
+<p class="lead">احسب أقصى تكلفة لاكتساب الطلب (CPA) وأدنى ROAS تحتاجه حتى لا تخسر على كل طلب، قبل تكلفة الإعلان نفسها.</p>
+
+<label for="price">سعر البيع للطلب الواحد</label>
+<input id="price" type="number" min="0" step="any" value="500">
+<label for="cost">تكلفة المنتج للطلب الواحد</label>
+<input id="cost" type="number" min="0" step="any" value="200">
+<label for="shipping">الشحن والتغليف الذي تتحمله أنت</label>
+<input id="shipping" type="number" min="0" step="any" value="50">
+<label for="fees">رسوم المنصة والدفع (٪ من سعر البيع)</label>
+<input id="fees" type="number" min="0" max="100" step="any" value="10">
+<label for="other">تكاليف أخرى لكل طلب (اختياري)</label>
+<input id="other" type="number" min="0" step="any" value="0">
+
+<button id="calc" type="button">احسب نقطة التعادل</button>
+<div id="out" class="result" aria-live="polite">أدخل أرقامك ثم اضغط «احسب».</div>
+<p><small>ملحوظة: النتيجة تقدير حسابي من الأرقام التي تدخلها، ولا تشمل الضرائب أو المرتجعات أو التكاليف الثابتة إلا إذا أضفتها في «تكاليف أخرى». راجع أرقامك الفعلية قبل اتخاذ قرار.</small></p>
+</main>
+<script>
+"use strict";
+function breakEven(price, cost, shipping, feePct, other) {
+  var fees = price * feePct / 100;
+  var margin = price - cost - shipping - fees - other; // هامش قبل الإعلان = أقصى CPA
+  var roas = margin > 0 ? price / margin : Infinity;
+  return { fees: fees, maxCpa: margin, breakEvenRoas: roas, marginPct: price > 0 ? margin / price * 100 : 0 };
+}
+function fmt(n) { return Number.isFinite(n) ? n.toLocaleString("ar-EG", {maximumFractionDigits: 2}) : "—"; }
+function run() {
+  var v = function(id){ return parseFloat(document.getElementById(id).value); };
+  var price=v("price"), cost=v("cost"), ship=v("shipping"), fees=v("fees"), other=v("other");
+  var out=document.getElementById("out");
+  if ([price,cost,ship,fees,other].some(function(x){return !Number.isFinite(x)||x<0;}) || price<=0 || fees>100) {
+    out.className="result error"; out.textContent="من فضلك أدخل أرقامًا صحيحة غير سالبة، وسعر بيع أكبر من صفر، ورسومًا بين 0 و100٪."; return;
+  }
+  var r = breakEven(price, cost, ship, fees, other);
+  out.className="result";
+  if (r.maxCpa <= 0) {
+    out.textContent = "الهامش قبل الإعلان صفر أو سالب (" + fmt(r.maxCpa) + ").\nبهذه الأرقام لا توجد تكلفة إعلان مسموحة دون خسارة؛ راجع السعر أو التكاليف أولًا.";
+    return;
+  }
+  out.textContent =
+    "رسوم المنصة والدفع لكل طلب: " + fmt(r.fees) + "\n" +
+    "أقصى CPA مسموح (نقطة التعادل): " + fmt(r.maxCpa) + "\n" +
+    "أدنى ROAS للتعادل: " + fmt(r.breakEvenRoas) + "×\n" +
+    "الهامش قبل الإعلان: " + fmt(r.marginPct) + "٪ من سعر البيع\n\n" +
+    "أي CPA أقل من " + fmt(r.maxCpa) + " يترك ربحًا قبل التكاليف الثابتة والضرائب والمرتجعات، وأي CPA أعلى منه يعني خسارة على الطلب بهذه الأرقام.";
+}
+document.getElementById("calc").addEventListener("click", run);
+run();
+</script>
+<script data-goatcounter="https://soukcopy-tools.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
